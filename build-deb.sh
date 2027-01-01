@@ -15,11 +15,11 @@ if [ -z "${RIME_SRC}" ]; then
   RIME_SRC="${WORK_DIR}/rime-ice"
 fi
 
-# Copy rime-ice data, excluding git/build/personal files
+# Copy rime-ice data, excluding repo metadata, build cache, and personal files
 for item in "${RIME_SRC}"/*; do
   name="$(basename "${item}")"
   case "${name}" in
-    .git|build|sync|*.userdb|installation.yaml|user.yaml|*.bak) continue ;;
+    .git*|build|sync|others|README.md|LICENSE|*.userdb|installation.yaml|user.yaml|*.bak) continue ;;
   esac
   cp -a "${item}" "${PKG_DIR}/usr/share/ibus-rime-ice/"
 done
@@ -33,18 +33,11 @@ cat > "${PKG_DIR}/DEBIAN/postinst" <<'EOF'
 set -e
 
 if [ "$1" = "configure" ] && [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
-  USER_HOME=$(getent passwd "${SUDO_USER}" | cut -d: -f6)
   USER_UID=$(id -u "${SUDO_USER}")
-  if [ -n "${USER_HOME}" ] && [ -d "${USER_HOME}" ]; then
-    RIME_DIR="${USER_HOME}/.config/ibus/rime"
-    mkdir -p "${RIME_DIR}"
-    cp -a /usr/share/ibus-rime-ice/. "${RIME_DIR}/"
-    chown -R "${SUDO_USER}:${SUDO_USER}" "${USER_HOME}/.config/ibus"
-    if [ -S "/run/user/${USER_UID}/bus" ]; then
-      su - "${SUDO_USER}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${USER_UID}/bus /usr/local/bin/ibus-rime-ice-setup" || true
-    else
-      su - "${SUDO_USER}" -c "/usr/local/bin/ibus-rime-ice-setup" || true
-    fi
+  if [ -S "/run/user/${USER_UID}/bus" ]; then
+    su - "${SUDO_USER}" -c "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${USER_UID}/bus /usr/local/bin/ibus-rime-ice-setup" || true
+  else
+    su - "${SUDO_USER}" -c "/usr/local/bin/ibus-rime-ice-setup" || true
   fi
 fi
 exit 0
