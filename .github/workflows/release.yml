@@ -10,8 +10,6 @@ on:
         description: "Package version (e.g. 1.0.1; leave empty for YYYY.MM.DD)"
         required: false
         default: ""
-  schedule:
-    - cron: "0 4 1 * *"
 
 permissions:
   contents: write
