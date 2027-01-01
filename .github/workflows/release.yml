@@ -1,0 +1,65 @@
+name: Build & Release .deb
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version (e.g. 1.0.1; leave empty for YYYY.MM.DD)"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 4 1 * *"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${{ inputs.version }}" ]]; then
+            VER="${{ inputs.version }}"
+            TAG="v${VER}"
+          else
+            VER="$(date -u +%Y.%m.%d)"
+            TAG="v${VER}"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Build .deb
+        run: |
+          ./build-deb.sh "${{ steps.ver.outputs.version }}"
+          DEB="ibus-rime-ice_${{ steps.ver.outputs.version }}_all.deb"
+          dpkg-deb --info "${DEB}"
+          sha256sum "${DEB}" > "${DEB}.sha256"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          TAG="${{ steps.ver.outputs.tag }}"
+          DEB="ibus-rime-ice_${VER}_all.deb"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${DEB}" "${DEB}.sha256" --clobber
+          else
+            gh release create "${TAG}" "${DEB}" "${DEB}.sha256" \
+              --title "${TAG}" \
+              --notes "Automated build with latest [iDvel/rime-ice](https://github.com/iDvel/rime-ice).
+
+          \`\`\`bash
+          sudo apt install ./${DEB}
+          \`\`\`"
+          fi
