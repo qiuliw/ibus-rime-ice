@@ -14,7 +14,7 @@ sudo apt install ./ibus-rime-ice_1.0.0_all.deb
 1. 拉齐依赖：`ibus`、`ibus-rime`、`librime-plugin-lua`、`librime-plugin-octagram`、`im-config`
 2. 部署雾凇拼音方案与词库到 `~/.config/ibus/rime`（保留已有 `*.userdb` 个人词频库）
 3. 启用横向 9 候选与 Shift 上屏编码（`default.custom.yaml`）
-4. 配置 IBus 框架并在 GNOME 中添加 Rime 输入源
+4. 自动检测桌面环境：GNOME Wayland 下走原生 IBus（避免 `im-config` 强设 `GTK_IM_MODULE=ibus` 导致回车/退格失效），X11 下自动启用 `im-config -n ibus`，并添加 Rime 输入源
 
 > 如果切换输入法里未立即出现 Rime，注销重新登录一次即可；也可随时手动运行 `ibus-rime-ice-setup` 重新部署。
 

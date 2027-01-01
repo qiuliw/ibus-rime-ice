@@ -3,12 +3,26 @@ set -euo pipefail
 
 RIME_DIR="${HOME}/.config/ibus/rime"
 SRC_DIR="/usr/share/ibus-rime-ice"
+UID_NUM="$(id -u)"
 
 mkdir -p "${RIME_DIR}"
 cp -a "${SRC_DIR}/." "${RIME_DIR}/"
 
+# Detect GNOME Wayland reliably (works both interactively and from apt postinst)
+is_gnome_wayland=false
+if [[ "${XDG_SESSION_TYPE:-}" == "wayland" || -S "/run/user/${UID_NUM}/wayland-0" ]]; then
+  if [[ "${XDG_CURRENT_DESKTOP:-}" == *GNOME* ]] || pgrep -u "${UID_NUM}" -x gnome-shell >/dev/null 2>&1; then
+    is_gnome_wayland=true
+  fi
+fi
+
 if command -v im-config >/dev/null 2>&1; then
-  im-config -n ibus || true
+  if [[ "${is_gnome_wayland}" == "true" ]]; then
+    # GNOME Wayland integrates IBus natively; forcing GTK_IM_MODULE=ibus breaks Return/BackSpace
+    im-config -n remove >/dev/null 2>&1 || true
+  else
+    im-config -n ibus >/dev/null 2>&1 || true
+  fi
 fi
 
 if command -v gsettings >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
@@ -27,4 +41,4 @@ if command -v ibus >/dev/null 2>&1; then
   ibus restart >/dev/null 2>&1 || true
 fi
 
-echo "[ibus-rime-ice] Deployed to ${RIME_DIR}."
+echo "[ibus-rime-ice] Deployed to ${RIME_DIR} (gnome-wayland=${is_gnome_wayland})."
