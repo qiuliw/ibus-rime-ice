@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+RIME_DIR="${HOME}/.config/ibus/rime"
+SRC_DIR="/usr/share/ibus-rime-ice"
+
+mkdir -p "${RIME_DIR}"
+cp -a "${SRC_DIR}/." "${RIME_DIR}/"
+
+if command -v im-config >/dev/null 2>&1; then
+  im-config -n ibus || true
+fi
+
+if command -v gsettings >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  cur=$(gsettings get org.gnome.desktop.input-sources sources 2>/dev/null || echo "[]")
+  if [[ "$cur" != *"'rime'"* ]]; then
+    if [[ "$cur" == "@a(ss) []" || "$cur" == "[]" ]]; then
+      gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us'), ('ibus', 'rime')]" || true
+    else
+      new="${cur%]}, ('ibus', 'rime')]"
+      gsettings set org.gnome.desktop.input-sources sources "$new" || true
+    fi
+  fi
+fi
+
+if command -v ibus >/dev/null 2>&1; then
+  ibus restart >/dev/null 2>&1 || true
+fi
+
+echo "[ibus-rime-ice] Deployed to ${RIME_DIR}."

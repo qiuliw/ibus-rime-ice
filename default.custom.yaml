@@ -1,0 +1,10 @@
+patch:
+  schema_list:
+    - schema: rime_ice
+  menu:
+    horizontal: true
+    page_size: 9
+  ascii_composer:
+    switch_key:
+      Shift_L: commit_code
+      Shift_R: commit_code
